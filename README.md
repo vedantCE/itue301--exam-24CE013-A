@@ -140,9 +140,9 @@ Recorded in Postman. Cache TTL = 60s; `X-Cache` header shows MISS/HIT.
 | 2 | MISS |                    |
 | 3 | MISS |                    |
 |   | **Avg MISS** |        |
-| 4 | HIT  |                    |
-| 5 | HIT  |                    |
-| 6 | HIT  |                    |
+| 4 | HIT  |       1ms             |
+| 5 | HIT  |       2ms            |
+| 6 | HIT  |       1ms            |
 |   | **Avg HIT**  |        |
 
 *Interpretation:* HIT responses are faster than MISS responses because they are served from in-memory `node-cache` and skip the MongoDB round-trip.

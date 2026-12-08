@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
 // NavBar uses Link for client-side navigation (no full-page reload).
@@ -19,14 +19,18 @@ function NavBar() {
       <div className="navbar-links">
         {token ? (
           <>
-            <Link to="/book">Book Parcel</Link>
-            <Link to="/my-parcels">My Parcels</Link>
-            {role === 'agent' && <Link to="/agent">Agent Panel</Link>}
+            {role !== 'agent' && (
+              <>
+                <NavLink to="/book">Book Parcel</NavLink>
+                <NavLink to="/my-parcels">My Parcels</NavLink>
+              </>
+            )}
+            {role === 'agent' && <NavLink to="/agent">Agent Panel</NavLink>}
             <span className="navbar-user">{customer?.name} ({role})</span>
             <button className="btn btn-ghost" onClick={handleLogout}>Logout</button>
           </>
         ) : (
-          <Link to="/">Login</Link>
+          <NavLink to="/">Login</NavLink>
         )}
       </div>
     </nav>

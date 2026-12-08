@@ -90,6 +90,19 @@ async function cancelParcel(req, res, next) {
   }
 }
 
+// GET /api/v1/parcels  (agent) - all parcels, newest first.
+async function allParcels(req, res, next) {
+  try {
+    const parcels = await Parcel.find({})
+      .sort({ createdAt: -1 })
+      .populate('originHubId', 'name city')
+      .populate('customerId', 'name email');
+    return res.status(200).json({ success: true, parcels });
+  } catch (err) {
+    next(err);
+  }
+}
+
 // PATCH /api/v1/parcels/:id/status  (agent) - forward-only status change.
 async function updateStatus(req, res, next) {
   try {
@@ -118,4 +131,4 @@ async function updateStatus(req, res, next) {
   }
 }
 
-module.exports = { bookParcel, myParcels, cancelParcel, updateStatus, FLOW };
+module.exports = { bookParcel, myParcels, allParcels, cancelParcel, updateStatus, FLOW };

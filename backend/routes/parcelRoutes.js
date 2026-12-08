@@ -3,6 +3,7 @@ const router = express.Router();
 const {
   bookParcel,
   myParcels,
+  allParcels,
   cancelParcel,
   updateStatus,
 } = require('../controllers/parcelController');
@@ -18,6 +19,9 @@ router.get('/my', authGuard, authorize('customer'), myParcels);
 
 // Owner: cancel own parcel
 router.patch('/:id/cancel', authGuard, authorize('customer'), cancelParcel);
+
+// Agent: list all parcels
+router.get('/', authGuard, authorize('agent'), allParcels);
 
 // Agent: move parcel to the next status
 router.patch('/:id/status', authGuard, authorize('agent'), updateStatus);

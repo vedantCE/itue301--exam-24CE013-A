@@ -2,7 +2,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
 // Redirects users without a token to "/".
-// If a role is required and does not match, redirects to /my-parcels.
+// If a role is required and does not match, redirects to that user's home route.
 function ProtectedRoute({ children, role }) {
   const { token, role: userRole } = useAuth();
   const location = useLocation();
@@ -12,7 +12,7 @@ function ProtectedRoute({ children, role }) {
   }
 
   if (role && userRole !== role) {
-    return <Navigate to="/my-parcels" replace />;
+    return <Navigate to={userRole === 'agent' ? '/agent' : '/my-parcels'} replace />;
   }
 
   return children;
