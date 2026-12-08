@@ -1,173 +1,369 @@
 # SwiftParcel — Courier Booking & Tracking System
 
-ITUE301: Advanced Web Development Frameworks — Open-Book Practical Examination (Set A).
-Tech stack: **React (Vite) + Express.js + MongoDB (Mongoose)**, with `jsonwebtoken`, `bcryptjs`, `node-cache` and a custom Node.js `EventEmitter`.
+**ITUE301: Advanced Web Development Frameworks**  
+**Open-Book Practical Examination — Set A**
 
-Repository layout:
+A full-stack courier booking and tracking application built using React, Vite, Express.js, and MongoDB. The application supports customer registration, authentication, parcel booking, parcel tracking, hub management, caching, lazy loading, and event-driven background notifications.
 
+## 1. Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React, Vite |
+| Backend | Node.js, Express.js |
+| Database | MongoDB, Mongoose |
+| Authentication | JWT, bcryptjs |
+| Caching | node-cache |
+| Event-driven architecture | Node.js EventEmitter |
+| API Testing | Postman |
+| Development | npm |
+
+## 2. Project Structure
+
+```text
+SwiftParcel/
+├── backend/
+│   ├── config/
+│   ├── controllers/
+│   ├── middleware/
+│   │   ├── requestLogger.js
+│   │   ├── authGuard.js
+│   │   ├── authorize.js
+│   │   ├── validateParcel.js
+│   │   ├── notFound.js
+│   │   └── errorHandler.js
+│   ├── models/
+│   ├── routes/
+│   ├── events/
+│   │   └── parcelEvents.js
+│   ├── listeners/
+│   │   └── notificationListener.js
+│   ├── seed.js
+│   ├── server.js
+│   ├── package.json
+│   └── .env.example
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   └── ...
+│   ├── package.json
+│   └── .env.example
+│
+├── README.md
+└── [RollNo]_SetA_Report.pdf
 ```
-.
-├── backend/     Express REST API (port 5000)
-├── frontend/    React + Vite SPA (port 5173)
-└── README.md
-```
 
----
+## 3. Prerequisites
 
-## 1. Prerequisites
+Install the following before running the project:
 
-- Node.js 18+
-- MongoDB running locally (`mongodb://127.0.0.1:27017`) or a MongoDB Atlas connection string
+- Node.js 18 or above
+- npm
+- MongoDB Community Server or MongoDB Atlas
+- Git
+- Postman (for API testing)
 
-## 2. Environment setup
+## 4. Environment Configuration
 
-Both apps read credentials from a `.env` file. Commit `.env.example`, **never** the real `.env`.
+Create separate `.env` files for the backend and frontend.
 
-**backend/.env**
+### Backend — `backend/.env`
 
-```
+```env
 MONGO_URI=mongodb://127.0.0.1:27017/swiftparcel
 JWT_SECRET=change_this_to_a_long_random_secret_string
 PORT=5000
 ```
 
-**frontend/.env**
+### Frontend — `frontend/.env`
 
-```
+```env
 VITE_API_URL=http://localhost:5000/api/v1
 ```
 
-## 3. Run the backend
+**Security:** Never commit actual `.env` files or expose JWT secrets. Commit only `.env.example` files.
+
+## 5. Installation and Execution
+
+### Step 1: Clone the repository
+
+```bash
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+cd SwiftParcel
+```
+
+### Step 2: Start the backend
 
 ```bash
 cd backend
 npm install
-npm run seed      # optional: seeds hubs + demo accounts
-npm start         # starts the API (node server.js)
+npm run seed
+npm start
 ```
 
-Backend start command is `node server.js` (also `npm start`). It listens on `PORT` (default `5000`).
+The backend starts at:
 
-## 4. Run the frontend
+`http://localhost:5000`
+
+The backend entry point is `server.js`.
+
+### Step 3: Start the frontend
+
+Open another terminal:
 
 ```bash
 cd frontend
 npm install
-npm run dev       # dev server on http://localhost:5173
-npm run build     # production build (used for the bundle-size evidence)
+npm run dev
 ```
 
-Demo accounts created by the seed script:
+The frontend starts at:
 
-| Role     | Email                      | Password      |
-|----------|----------------------------|---------------|
-| Customer | customer@swiftparcel.com   | password123   |
-| Agent    | agent@swiftparcel.com      | password123   |
+`http://localhost:5173`
 
-> The agent account is created by `seed.js` with `role: 'agent'` directly in the DB. The `POST /auth/register` endpoint always forces `role: 'customer'` and ignores any role sent by the client.
+### Step 4: Production build
 
-## 5. MongoDB setup
-
-- Collections (exact names): `Customer`, `Hub`, `Parcel`.
-- All three schemas use `{ timestamps: true }`.
-- `Parcel` has a compound index `{ customerId: 1, createdAt: -1 }`.
-- Seed at least 3 hubs (one with `isOperational: false`) — the seed script creates 4.
-
----
-
-## API (base path `/api/v1`)
-
-| Method | Endpoint                  | Access        | Purpose |
-|--------|---------------------------|---------------|---------|
-| POST   | `/auth/register`          | Public        | Register a customer (bcrypt hash, role always `customer`) |
-| POST   | `/auth/login`             | Public        | Verify password, issue JWT (`id`, `role`, 1h expiry) |
-| GET    | `/hubs`                   | Public        | List hubs (cached 60s, `X-Cache: MISS/HIT`) |
-| PATCH  | `/hubs/:id`               | Agent         | Toggle `isOperational` + invalidate cache |
-| POST   | `/parcels`                | Customer      | Book a parcel (server computes charge) |
-| GET    | `/parcels/my`             | Customer      | List the logged-in customer's parcels |
-| PATCH  | `/parcels/:id/cancel`     | Owner only    | Cancel own parcel (403 if not owner) |
-| PATCH  | `/parcels/:id/status`     | Agent         | Move parcel to the next status (forward-only) |
-
-Middleware files under `backend/middleware/`: `requestLogger.js`, `authGuard.js`, `authorize.js`, `validateParcel.js`, `notFound.js`, `errorHandler.js`.
-
-Middleware order: `requestLogger` → `express.json()` → routers → 404 handler → global error handler.
-
-## Richardson Maturity Model
-
-**Level 2 (HTTP Verbs).** The API exposes distinct resources (`/parcels`, `/hubs`, `/auth`) addressed by URIs and uses HTTP verbs correctly (GET/POST/PATCH) with meaningful status codes (200/201/400/401/403/404/409/500). It does not reach Level 3 because responses do not include hypermedia controls (HATEOAS links).
-
----
-
-## Task 2 — Performance evidence
-
-### (a) Bundle size: before vs after lazy loading
-
-Measured with `npm run build` in `frontend/`.
-
-| Build                       | Main JS bundle |
-|-----------------------------|----------------|
-| Before lazy loading         | ~236 kB        |
-| After adding `React.lazy`   | 234.49 kB      |
-
-Adding `React.lazy` splits `AgentPanel` into its own chunk, so the main bundle no longer carries it and the panel code is only downloaded when `/agent` is opened.
-
-### (b) Separate chunk for AgentPanel
-
-Build output shows a dedicated chunk:
-
-```
-dist/assets/index-*.js       234.49 kB │ gzip: 78.83 kB
-dist/assets/AgentPanel-*.js    0.56 kB │ gzip:  0.34 kB   <-- separate lazy chunk
+```bash
+cd frontend
+npm run build
 ```
 
-> Screenshot the `npm run build` output showing the `AgentPanel-*.js` chunk.
+The production bundle is generated inside `frontend/dist/`.
 
-### (c) Network tab (Slow 3G)
+## 6. Demo Accounts
 
-> Screenshot DevTools → Network (throttling: Slow 3G) showing that `AgentPanel-*.js` is requested only after navigating to `/agent`.
+The seed script creates the following demonstration accounts:
 
----
+| Role | Email | Password |
+|---|---|---|
+| Customer | customer@swiftparcel.com | password123 |
+| Agent | agent@swiftparcel.com | password123 |
 
-## Task 5 — Caching & event-driven evidence
+The agent account is created directly through the seed script with `role: 'agent'`.
 
-### (b) `GET /hubs` response times (3 MISS, 3 HIT)
+The public registration API always assigns the `customer` role, regardless of any role supplied by the client.
 
-Recorded in Postman. Cache TTL = 60s; `X-Cache` header shows MISS/HIT.
+## 7. MongoDB Database Design
 
-| # | Type | Response time (ms) |
-|---|------|--------------------|
-| 1 | MISS |                    |
-| 2 | MISS |                    |
-| 3 | MISS |                    |
-|   | **Avg MISS** |        |
-| 4 | HIT  |       1ms             |
-| 5 | HIT  |       2ms            |
-| 6 | HIT  |       1ms            |
-|   | **Avg HIT**  |        |
+The application uses MongoDB with Mongoose.
 
-*Interpretation:* HIT responses are faster than MISS responses because they are served from in-memory `node-cache` and skip the MongoDB round-trip.
+### Collections
 
-### (c) Event-driven background work
+1. `Customer`
+2. `Hub`
+3. `Parcel`
 
-- `backend/events/parcelEvents.js` — custom class extending `EventEmitter`, single shared instance.
-- `backend/listeners/notificationListener.js` — handles `parcel-booked`, simulates a 2-second SMS, logs `[NOTIFY] start` / `[NOTIFY] done`, catches errors so the server never crashes.
-- `POST /parcels` emits `parcel-booked` and returns **201 immediately** without awaiting the notification.
+All three schemas use:
 
-Expected console order (response is logged before the notification finishes):
-
+```javascript
+{ timestamps: true }
 ```
+
+The Parcel collection uses the following compound index:
+
+```javascript
+{ customerId: 1, createdAt: -1 }
+```
+
+This index improves query performance when retrieving a customer's parcels in descending creation order.
+
+The seed script creates four hubs, including at least one hub with:
+
+```javascript
+isOperational: false
+```
+
+## 8. REST API Documentation
+
+**Base URL:** `http://localhost:5000/api/v1`
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| POST | `/auth/register` | Public | Register a customer |
+| POST | `/auth/login` | Public | Authenticate and receive JWT |
+| GET | `/hubs` | Public | Retrieve hubs with caching |
+| PATCH | `/hubs/:id` | Agent | Toggle hub operational status |
+| POST | `/parcels` | Customer | Book a parcel |
+| GET | `/parcels/my` | Customer | Retrieve customer's parcels |
+| PATCH | `/parcels/:id/cancel` | Owner only | Cancel own parcel |
+| PATCH | `/parcels/:id/status` | Agent | Update parcel status |
+
+### Authentication
+
+- Passwords are hashed using bcryptjs.
+- JWT is generated after successful login.
+- JWT payload contains `id` and `role`.
+- Token expiry is one hour.
+- Protected routes use authentication and authorization middleware.
+
+### Authorization
+
+- Customers can book parcels and view their own parcels.
+- Customers can cancel only their own parcels.
+- Agents can update hub operational status and parcel status.
+- Public registration cannot create agent accounts.
+
+### Parcel Validation
+
+Parcel booking requests are validated using dedicated middleware.
+
+The server calculates the delivery charge instead of trusting a charge supplied by the frontend.
+
+Invalid requests return meaningful HTTP error responses.
+
+## 9. Richardson Maturity Model
+
+The SwiftParcel API follows **Richardson Maturity Model Level 2 — HTTP Verbs**.
+
+It uses:
+
+- Resource-based URIs such as `/parcels`, `/hubs`, and `/auth`.
+- HTTP methods such as GET, POST, and PATCH.
+- Appropriate HTTP status codes.
+- Separate endpoints for different resources and operations.
+
+Meaningful status codes include:
+
+`200, 201, 400, 401, 403, 404, 409, 500`
+
+The API does not achieve Level 3 because it does not include hypermedia controls (HATEOAS links) in its responses.
+
+## 10. Performance Optimization — Lazy Loading
+
+React lazy loading is implemented for the AgentPanel component.
+
+### Implementation
+
+```javascript
+const AgentPanel = React.lazy(
+  () => import('./pages/AgentPanel')
+);
+```
+
+The component is loaded through React Suspense when required.
+
+### Bundle Size Comparison
+
+| Build | Main JS Bundle |
+|---|---:|
+| Before lazy loading | ~236 kB |
+| After lazy loading | 234.49 kB |
+
+### Production Build Evidence
+
+```text
+dist/assets/index-*.js
+234.49 kB | gzip: 78.83 kB
+
+dist/assets/AgentPanel-*.js
+0.56 kB | gzip: 0.34 kB
+```
+
+AgentPanel is generated as a separate JavaScript chunk.
+
+This means the AgentPanel code is downloaded only when the `/agent` route is accessed.
+
+### Network Testing
+
+To verify lazy loading:
+
+1. Open browser Developer Tools.
+2. Navigate to the Network tab.
+3. Select Slow 3G throttling.
+4. Open the application.
+5. Navigate to `/agent`.
+6. Observe the separate `AgentPanel-*.js` request.
+
+## 11. Caching Implementation
+
+The application uses `node-cache` to cache the public hubs API.
+
+### Configuration
+
+- Cache TTL: 60 seconds.
+- Cache storage: In-memory.
+- Cache header: `X-Cache`.
+- Supported values: `MISS` and `HIT`.
+
+### Performance Evidence
+
+The following measurements were recorded using Postman.
+
+| Request | Cache Status | Response Time |
+|---|---|---:|
+| 1 | MISS | 67 ms |
+| 2 | MISS | 133 ms |
+| 3 | MISS | 97 ms |
+| | **Average MISS** | **99 ms** |
+| 4 | HIT | 1 ms |
+| 5 | HIT | 2 ms |
+| 6 | HIT | 1 ms |
+| | **Average HIT** | **1.33 ms** |
+
+### Interpretation
+
+Average MISS response time:
+
+```text
+(67 + 133 + 97) / 3 = 99 ms
+```
+
+Average HIT response time:
+
+```text
+(1 + 2 + 1) / 3 = 1.33 ms
+```
+
+Cached requests are significantly faster because the application retrieves hub data from in-memory storage instead of querying MongoDB repeatedly.
+
+When a hub's operational status changes, the cache is invalidated to prevent stale data from being served.
+
+## 12. Event-Driven Architecture
+
+SwiftParcel uses Node.js EventEmitter to perform background notification processing.
+
+### Implementation Files
+
+**Event emitter:**
+
+`backend/events/parcelEvents.js`
+
+- Custom class extends Node.js `EventEmitter`.
+- Exports a shared event emitter instance.
+
+**Notification listener:**
+
+`backend/listeners/notificationListener.js`
+
+- Listens for `parcel-booked`.
+- Simulates a two-second SMS notification.
+- Logs notification start and completion.
+- Handles errors to prevent notification failures from crashing the server.
+
+### Workflow
+
+1. Customer submits a parcel booking request.
+2. Backend validates the request.
+3. Parcel is saved in MongoDB.
+4. Backend emits the `parcel-booked` event.
+5. API immediately returns HTTP 201.
+6. Notification listener processes the event independently.
+7. Simulated SMS notification completes after two seconds.
+
+### Expected Console Output
+
+```text
 POST /api/v1/parcels 201 12.34ms
-[NOTIFY] start  tracking=SP... to=... email=... at=...
-[NOTIFY] done   tracking=SP... (SMS simulated) at=...
+
+[NOTIFY] start tracking=SP... to=... email=... at=...
+
+[NOTIFY] done tracking=SP... (SMS simulated) at=...
 ```
 
-### (d) Scaling analysis (3 instances behind a load balancer)
+The API does not wait for the notification to finish.
 
-With 3 backend instances behind a load balancer, both the `node-cache` store and the in-process `EventEmitter` break the stateless-service model. An in-memory `node-cache` is per-instance: a `PATCH /hubs/:id` handled by instance A only invalidates A's cache, so instances B and C keep serving stale hub data, and cache HITs/MISSes become inconsistent. It should be replaced with a shared external cache such as **Redis**. Likewise, the in-process `EventEmitter` only reaches listeners in the same process: a `parcel-booked` event emitted on instance A never reaches a listener registered on instance B, so notifications are lost. It should be replaced with a shared message broker such as **Redis Pub/Sub, RabbitMQ or Kafka**. Keeping the service stateless (no per-instance session/state) is what allows the load balancer to route any request to any instance safely.
+This improves responsiveness by separating the main request-response cycle from background processing.
 
----
-
-## Submission checklist
-
-- [ ] Public repo named `itue301-exam-[roll-number]-[batch]` with `/frontend`, `/backend`, `README.md`, `.env.example`
-- [ ] `[RollNo]_SetA_Report.pdf` with the required screenshots (MyParcels cards + filter, Postman 201, Postman 400/409, build chunk + Slow 3G Network, X-Cache MISS/HIT, notify log ordering, Compass Parcel document)
