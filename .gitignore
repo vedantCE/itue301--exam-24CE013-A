@@ -1,0 +1,11 @@
+# dependencies
+**/node_modules
+
+# build output
+frontend/dist
+
+# env files (never commit real credentials)
+**/.env
+
+# logs
+npm-debug.log*
